@@ -38,8 +38,9 @@ jobs:
           npx cap sync android
 
       - name: Enforce landscape orientation & permissions
+        env:
+          MANIFEST: android/app/src/main/AndroidManifest.xml
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
           node -e '
             const fs = require("fs");
             const p = process.env.MANIFEST;
@@ -50,26 +51,26 @@ jobs:
                 "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <application"
               );
             }
-            xml = xml.replace(
-              /android:screenOrientation="[^"]*"/,
-              "android:screenOrientation=\"sensorLandscape\""
-            );
-            if (!xml.includes("android:screenOrientation=")) {
+            if (/android:screenOrientation="[^"]*"/.test(xml)) {
+              xml = xml.replace(
+                /android:screenOrientation="[^"]*"/,
+                "android:screenOrientation=\"sensorLandscape\""
+              );
+            } else {
               xml = xml.replace(
                 /<activity\b([^>]*)>/,
                 "<activity$1 android:screenOrientation=\"sensorLandscape\">"
               );
             }
             fs.writeFileSync(p, xml, "utf8");
-          ' env:
-          MANIFEST: android/app/src/main/AndroidManifest.xml
+          '
 
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --stacktrace --info
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
         if: success()
