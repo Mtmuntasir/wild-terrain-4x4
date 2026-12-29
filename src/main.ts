@@ -1,18 +1,10 @@
-import './styles/main.css';
-import { Engine } from './core/Engine';
+import { GameEngine } from './game/GameEngine';
 
-const canvas = document.getElementById('game-canvas') as HTMLCanvasElement | null;
+const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+const engine = new GameEngine(canvas);
 
-if (!canvas) {
-  throw new Error('Could not find #game-canvas element.');
-}
-
-const engine = new Engine(canvas);
-
-engine.start().catch((err: unknown) => {
-  console.error('Failed to initialize WILD TERRAIN 4x4:', err);
-});
-
-window.addEventListener('beforeunload', () => {
-  engine.dispose();
+engine.init().catch((err) => {
+  const txt = document.getElementById('loading-text');
+  if (txt) txt.textContent = `Init failed: ${err instanceof Error ? err.message : String(err)}`;
+  console.error(err);
 });
