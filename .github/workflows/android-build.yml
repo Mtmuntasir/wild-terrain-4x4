@@ -35,10 +35,12 @@ jobs:
           yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
 
       - name: Install dependencies
+        env:
+          npm_config_cache: /tmp/npm-cache
         run: |
-          pwd
-          ls -la
-          npm install --no-audit --no-fund
+          head -n 5 package.json
+          node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('JSON OK')"
+          npm install --prefix "$PWD" --no-audit --no-fund
 
       - name: Build web bundle
         run: npm run build
