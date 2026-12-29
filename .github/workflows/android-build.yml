@@ -1,21 +1,16 @@
-name: Build Android Debug APK
+name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  build-android:
+  build-apk:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          clean: true
-          fetch-depth: 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -28,44 +23,25 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Accept Android SDK licenses
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          mkdir -p "$SDK_ROOT/licenses"
-          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-
       - name: Install dependencies
-        env:
-          npm_config_cache: /tmp/npm-cache
-        run: |
-          head -n 5 package.json
-          node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('JSON OK')"
-          npm install --prefix "$PWD" --no-audit --no-fund
+        run: npm install
 
-      - name: Build web bundle
+      - name: Build web app
         run: npm run build
 
-      - name: Add Android platform
+      - name: Add Android platform (if missing)
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
 
-      - name: Force Landscape Orientation in AndroidManifest
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ] && ! grep -q "android:screenOrientation" "$MANIFEST"; then
-            sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' "$MANIFEST"
-          fi
-
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug
 
-      - name: Upload APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wild-terrain-4x4-debug-apk
+          name: wild-terrain-4x4-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
