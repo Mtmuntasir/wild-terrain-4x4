@@ -3,13 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Bandarban-inspired 3D off-road game built with Three.js, Rapier 3D, and Capacitor",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "cap:add": "npx cap add android",
-    "cap:sync": "npx cap sync android"
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "cap:sync": "npx cap sync android",
+    "cap:add": "npx cap add android"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",
