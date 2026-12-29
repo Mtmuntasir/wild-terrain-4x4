@@ -1,15 +1,15 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.muntasir.wildterrain4x4',
+  appId: 'com.wildterrain.fourxfour',
   appName: 'Wild Terrain 4x4',
   webDir: 'dist',
   server: {
     androidScheme: 'https'
   },
   android: {
-    backgroundColor: '#0e1611',
-    allowMixedContent: false
+    allowMixedContent: false,
+    backgroundColor: '#0e1713'
   }
 };
 
