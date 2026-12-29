@@ -23,6 +23,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Check repo files
+        run: |
+          pwd
+          ls -la
+          cat package.json | head -n 25
+
       - name: Install dependencies
         run: npm install
 
