@@ -1,28 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    />
-    <meta name="screen-orientation" content="landscape" />
-    <meta name="theme-color" content="#0e1611" />
-    <title>WILD TERRAIN 4x4</title>
-  </head>
-  <body>
-    <div id="game-container">
-      <canvas id="game-canvas"></canvas>
-      <div id="rotate-overlay">
-        <div class="rotate-card">
-          <h1>WILD TERRAIN 4&times;4</h1>
-          <p>Rotate your device to landscape mode to continue.</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Wild Terrain 4x4</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; touch-action: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1612; font-family: system-ui, -apple-system, sans-serif; color: #f2f5f3; }
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .badge {
+      background: rgba(10, 18, 15, 0.72); border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(6px); border-radius: 10px; padding: 8px 12px;
+      font-size: 13px; letter-spacing: 0.4px;
+    }
+    .telemetry { display: flex; gap: 14px; align-items: baseline; }
+    .speed { font-size: 28px; font-weight: 800; color: #67e8a9; line-height: 1; }
+    .unit { font-size: 11px; color: #a7b8b0; }
+
+    .hud-actions { display: flex; gap: 8px; pointer-events: auto; }
+    .btn {
+      background: rgba(10, 18, 15, 0.78); color: #f2f5f3;
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 10px;
+      padding: 10px 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn:active, .btn.active { background: #1f7a53; border-color: #67e8a9; }
+
+    .touch-controls {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      width: 100%; pointer-events: none;
+    }
+    .pad-group { display: flex; gap: 12px; pointer-events: auto; }
+    .pad-btn {
+      width: 68px; height: 68px; border-radius: 16px;
+      background: rgba(10, 18, 15, 0.65); border: 1.5px solid rgba(255,255,255,0.25);
+      color: #fff; font-size: 18px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pad-btn.tall { height: 92px; width: 72px; font-size: 13px; }
+    .pad-btn.gas { border-color: rgba(103, 232, 169, 0.65); }
+    .pad-btn.brake { border-color: rgba(248, 113, 113, 0.65); }
+    .pad-btn:active, .pad-btn.pressed { background: rgba(103, 232, 169, 0.35); transform: scale(0.96); }
+
+    #loading {
+      position: fixed; inset: 0; background: #0d1612;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; z-index: 20; transition: opacity 0.35s ease;
+    }
+    #loading.hidden { opacity: 0; pointer-events: none; }
+    #loading h1 { font-size: 28px; letter-spacing: 2px; color: #67e8a9; }
+    #loading p { font-size: 13px; color: #a7b8b0; }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="loading">
+    <h1>WILD TERRAIN 4×4</h1>
+    <p id="loading-text">Initializing Rapier 3D physics & Bandarban terrain...</p>
+  </div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="badge telemetry">
+        <div>
+          <span class="speed" id="hud-speed">0</span>
+          <span class="unit">KM/H</span>
+        </div>
+        <div>
+          <div style="font-size:11px;color:#a7b8b0;">GEAR</div>
+          <div id="hud-gear" style="font-weight:800;">N</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:#a7b8b0;">RPM</div>
+          <div id="hud-rpm" style="font-weight:700;">850</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:#a7b8b0;">FUEL</div>
+          <div id="hud-fuel" style="font-weight:700;">100%</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:#a7b8b0;">SURFACE</div>
+          <div id="hud-surface" style="font-weight:700;color:#d6c79c;">DIRT</div>
         </div>
       </div>
-      <div id="hud-overlay">
-        <span class="badge">STEP 1 &bull; BANDARBAN BASE</span>
+
+      <div class="hud-actions">
+        <button class="btn" id="btn-cam" type="button">CAM [C]</button>
+        <button class="btn" id="btn-lights" type="button">LIGHTS [H]</button>
+        <button class="btn" id="btn-recover" type="button">RECOVER [R]</button>
       </div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+
+    <div class="touch-controls">
+      <div class="pad-group">
+        <button class="pad-btn" id="btn-left" type="button">◀</button>
+        <button class="pad-btn" id="btn-right" type="button">▶</button>
+      </div>
+      <div class="pad-group">
+        <button class="pad-btn" id="btn-handbrake" type="button">HB</button>
+        <button class="pad-btn tall brake" id="btn-brake" type="button">BRAKE</button>
+        <button class="pad-btn tall gas" id="btn-gas" type="button">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>
