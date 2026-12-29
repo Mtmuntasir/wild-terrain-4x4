@@ -6,6 +6,11 @@ on:
       - main
   workflow_dispatch:
 
+defaults:
+  run:
+    shell: bash
+    working-directory: ${{ github.workspace }}
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -13,6 +18,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          path: .
+
+      - name: Verify workspace files
+        run: |
+          pwd
+          ls -la
+          test -f package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -32,7 +45,7 @@ jobs:
           yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Build web bundle
         run: npm run build
