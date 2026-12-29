@@ -3,16 +3,11 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',
   build: {
+    target: 'es2020',
     outDir: 'dist',
-    target: 'es2022',
-    emptyOutDir: true,
-    sourcemap: false
+    assetsInlineLimit: 4096
   },
   optimizeDeps: {
     exclude: ['@dimforge/rapier3d-compat']
-  },
-  server: {
-    host: true,
-    port: 5173
   }
 });
