@@ -32,7 +32,7 @@ jobs:
           yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm install
 
       - name: Build web bundle
         run: npm run build
